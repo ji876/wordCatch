@@ -1,6 +1,71 @@
-@media (prefers-color-scheme: dark) {
-  :root {
-    --wc-bg: #1a1a1a;
-    --wc-fg: #e0e0e0;
+.wordcatch-popup {
+  background: #2d2d44;
+  color: #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.wordcatch-word-title {
+  color: #7eb6ff;
+  font-weight: bold;
+  font-size: 20px;
+}
+
+.wordcatch-phonetic {
+  color: #aaa;
+  font-size: 12px;
+}
+
+.wordcatch-definition {
+  color: #e0e0e0;
+  font-size: 13px;
+}
+
+.wordcatch-separator,
+.wordcatch-divider {
+  border-top: 1px solid #444;
+}
+
+.wordcatch-example {
+  color: #888;
+  font-size: 12px;
+}
+
+.wordcatch-pronounce-btn {
+  color: #7eb6ff;
+  cursor: pointer;
+}
+
+.wordcatch-remove-btn {
+  color: #ff6b6b;
+  cursor: pointer;
+}
+
+.wordcatch-loading {
+  color: #7eb6ff;
+}
+
+.wordcatch-loading::after {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #7eb6ff;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: wordcatch-spin 0.8s linear infinite;
+}
+
+@keyframes wordcatch-spin {
+  to {
+    transform: rotate(360deg);
   }
+}
+
+.wordcatch-sentence-original {
+  color: #aaa;
+}
+
+.wordcatch-sentence-translation {
+  color: #e0e0e0;
 }

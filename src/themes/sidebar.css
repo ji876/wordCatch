@@ -1,6 +1,92 @@
-@media (prefers-contrast: more) {
-  :root {
-    --wc-bg: #000000;
-    --wc-fg: #ffffff;
+.wordcatch-sidebar {
+  position: fixed;
+  right: 0;
+  top: 0;
+  width: 280px;
+  height: 100vh;
+  background: #fff;
+  border-left: 1px solid #e8e8e8;
+  z-index: 999999;
+  overflow-y: auto;
+}
+
+body.wordcatch-sidebar-active {
+  margin-right: 280px;
+}
+
+.wordcatch-sidebar .wordcatch-popup {
+  background: #fff;
+  color: #333;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.wordcatch-sidebar .wordcatch-word-title {
+  color: #1a73e8;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.wordcatch-sidebar .wordcatch-phonetic {
+  color: #666;
+  font-size: 12px;
+}
+
+.wordcatch-sidebar .wordcatch-definition {
+  color: #333;
+  font-size: 13px;
+}
+
+.wordcatch-sidebar .wordcatch-separator,
+.wordcatch-sidebar .wordcatch-divider {
+  border-top: 1px solid #e8e8e8;
+}
+
+.wordcatch-sidebar .wordcatch-example {
+  color: #666;
+  font-size: 12px;
+}
+
+.wordcatch-sidebar .wordcatch-example-area {
+  background: #f0f4ff;
+  border-left: 3px solid #1a73e8;
+  border-radius: 6px;
+}
+
+.wordcatch-sidebar .wordcatch-pronounce-btn {
+  color: #1a73e8;
+  cursor: pointer;
+}
+
+.wordcatch-sidebar .wordcatch-remove-btn {
+  color: #ff4444;
+  cursor: pointer;
+}
+
+.wordcatch-sidebar .wordcatch-sentence-original {
+  color: #666;
+}
+
+.wordcatch-sidebar .wordcatch-sentence-translation {
+  color: #333;
+}
+
+.wordcatch-highlight {
+  background: #fff3cd;
+  transition: all 0.5s;
+  border-radius: 2px;
+}
+
+@keyframes wordcatch-highlight-fade {
+  0% {
+    background: #fff3cd;
   }
+  100% {
+    background: #fff9e6;
+  }
+}
+
+.wordcatch-highlight.wordcatch-highlight-active {
+  animation: wordcatch-highlight-fade 3s forwards;
 }
