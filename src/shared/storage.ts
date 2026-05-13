@@ -10,7 +10,7 @@ function getStorage(): chrome.storage.LocalStorageArea {
 
 export async function getSettings(): Promise<UserSettings> {
   const result = await getStorage().get(SETTINGS_KEY)
-  return result[SETTINGS_KEY] || { ...DEFAULT_SETTINGS }
+  return (result[SETTINGS_KEY] as UserSettings | undefined) || { ...DEFAULT_SETTINGS }
 }
 
 export async function saveSettings(settings: UserSettings): Promise<void> {
@@ -19,7 +19,7 @@ export async function saveSettings(settings: UserSettings): Promise<void> {
 
 export async function getAllWords(): Promise<WordRecord[]> {
   const result = await getStorage().get(WORDS_KEY)
-  return result[WORDS_KEY] || []
+  return (result[WORDS_KEY] as WordRecord[] | undefined) || []
 }
 
 async function saveAllWords(words: WordRecord[]): Promise<void> {

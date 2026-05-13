@@ -14,7 +14,7 @@
       "css": [
         "src/themes/light.css",
         "src/themes/dark.css",
-        "src/themes/high-contrast.css"
+        "src/themes/sidebar.css"
       ]
     }
   ],
