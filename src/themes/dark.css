@@ -1,0 +1,6 @@
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wc-bg: #1a1a1a;
+    --wc-fg: #e0e0e0;
+  }
+}
