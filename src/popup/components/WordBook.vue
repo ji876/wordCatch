@@ -56,7 +56,7 @@ import WordGroup from './WordGroup.vue'
 const words = ref<WordRecord[]>([])
 const query = ref('')
 const groupBy = ref<'day' | 'month'>('day')
-const page = ref(1)
+const page = ref(0)
 const total = ref(0)
 const loading = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -106,7 +106,7 @@ async function fetchWords() {
 }
 
 function resetAndLoad() {
-  page.value = 1
+  page.value = 0
   words.value = []
   fetchWords()
 }

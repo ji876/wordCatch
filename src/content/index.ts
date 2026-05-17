@@ -1,26 +1,18 @@
 import type { UserSettings, WordTranslation, SentenceTranslation } from '../shared/types'
+import { DEFAULT_SETTINGS } from '../shared/constants'
 import { initSelector } from './selector'
 import { showPopup, closePopup } from './popup'
 import { initHighlight } from './highlight'
 
+const SETTINGS_KEY = 'wordcatch_settings'
+
 async function getContentSettings(): Promise<UserSettings> {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: 'getSettings' }, (response) => {
-      if (response?.settings) {
-        resolve(response.settings)
-      } else {
-        resolve({
-          triggerMode: 'icon',
-          shortcut: 'Alt+T',
-          theme: 'light',
-          sourceLang: 'en',
-          targetLang: 'zh',
-          llm: { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
-          tts: { mode: 'browser', llm: { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini', voice: 'alloy' } },
-        })
-      }
-    })
-  })
+  try {
+    const result = await chrome.storage.local.get(SETTINGS_KEY)
+    return (result[SETTINGS_KEY] as UserSettings | undefined) || { ...DEFAULT_SETTINGS }
+  } catch {
+    return { ...DEFAULT_SETTINGS }
+  }
 }
 
 function requestTranslation(
@@ -34,6 +26,18 @@ function requestTranslation(
 ): void {
   closePopup()
 
+  showPopup(
+    { original: text, translated: '' } as SentenceTranslation,
+    isWord,
+    rect,
+    settings,
+    undefined,
+    true,
+    text
+  )
+
+  console.log('[WordCatch] Sending translate request:', text)
+
   chrome.runtime.sendMessage(
     {
       type: 'translate',
@@ -43,6 +47,19 @@ function requestTranslation(
       targetLang: settings.targetLang,
     },
     (response) => {
+      if (chrome.runtime.lastError) {
+        console.error('[WordCatch] Runtime error:', chrome.runtime.lastError)
+        showPopup(
+          { original: text, translated: `Error: ${chrome.runtime.lastError.message}` } as SentenceTranslation,
+          false,
+          rect,
+          settings
+        )
+        return
+      }
+
+      console.log('[WordCatch] Translate response:', response)
+
       if (response?.error) {
         showPopup(
           { original: text, translated: `Error: ${response.error}` } as SentenceTranslation,
@@ -57,6 +74,8 @@ function requestTranslation(
         const wordRecord = isWord
           ? { word: text, sentence, url: window.location.href, xpath, offset }
           : undefined
+
+        console.log('[WordCatch] isWord:', isWord, 'wordRecord:', wordRecord)
 
         showPopup(
           response.result as WordTranslation | SentenceTranslation,

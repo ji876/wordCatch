@@ -21,24 +21,52 @@ function getLangName(code: string): string {
   return lang ? lang.name : code
 }
 
-async function callLlm(prompt: string, config: LlmConfig): Promise<string> {
-  const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`
+function buildApiUrl(baseUrl: string, path: string): string {
+  let base = baseUrl.replace(/\/+$/, '')
+  if (!base.endsWith('/v1')) {
+    base += '/v1'
+  }
+  return `${base}${path}`
+}
+
+async function callLlm(prompt: string, config: LlmConfig, maxTokens?: number, noThinking?: boolean): Promise<string> {
+  const url = buildApiUrl(config.baseUrl, '/chat/completions')
+  const messages: Array<{ role: string; content: string }> = []
+  if (noThinking) {
+    messages.push({ role: 'system', content: 'Do not think or reason. Output the answer directly with no explanation.' })
+  }
+  messages.push({ role: 'user', content: prompt })
+  const body: Record<string, unknown> = {
+    model: config.model,
+    messages,
+    temperature: 0.3,
+  }
+  if (maxTokens !== undefined) {
+    body.max_tokens = maxTokens
+  }
+  const modelLower = config.model.toLowerCase()
+  if (modelLower.includes('deepseek')) {
+    body.extra_body = { enable_thinking: false }
+  } else if (
+    modelLower.includes('qwen') ||
+    modelLower.includes('minimax')
+  ) {
+    body.enable_thinking = false
+  }
+  console.log('[WordCatch BG] LLM request body:', JSON.stringify(body, null, 2))
   const res = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${config.apiKey}`,
     },
-    body: JSON.stringify({
-      model: config.model,
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.3,
-    }),
+    body: JSON.stringify(body),
   })
   if (!res.ok) {
     throw new Error(`LLM request failed: ${res.status} ${res.statusText}`)
   }
   const data = await res.json()
+  console.log('[WordCatch BG] LLM response:', JSON.stringify(data, null, 2))
   return data.choices?.[0]?.message?.content?.trim() ?? ''
 }
 
@@ -50,20 +78,8 @@ async function translateWord(
 ): Promise<WordTranslation> {
   const srcName = getLangName(sourceLang)
   const tgtName = getLangName(targetLang)
-  const prompt = `You are a professional dictionary. Translate the following ${srcName} word into ${tgtName}.
-Return ONLY a JSON object with this exact structure, no other text:
-{
-  "phonetic": "IPA phonetic notation",
-  "definitions": [
-    { "pos": "part of speech", "meanings": ["meaning1", "meaning2"] }
-  ],
-  "example": {
-    "source": "an example sentence using the word in ${srcName}",
-    "target": "the example sentence translated to ${tgtName}"
-  }
-}
-
-Word: ${text}`
+  const prompt = `Translate ${srcName} word "${text}" to ${tgtName}. Return JSON only:
+{"p":"phonetic","d":[{"pos":"n","m":["meaning1"]}],"e":{"s":"example sentence","t":"translation"}}`
 
   const raw = await callLlm(prompt, config)
   const jsonMatch = raw.match(/\{[\s\S]*\}/)
@@ -72,14 +88,14 @@ Word: ${text}`
   }
   const parsed = JSON.parse(jsonMatch[0])
   return {
-    phonetic: parsed.phonetic || '',
-    definitions: (parsed.definitions || []).map((d: any) => ({
+    phonetic: parsed.p || '',
+    definitions: (parsed.d || []).map((d: any) => ({
       pos: d.pos || '',
-      meanings: Array.isArray(d.meanings) ? d.meanings : [],
+      meanings: Array.isArray(d.m) ? d.m : [],
     })),
     example: {
-      source: parsed.example?.source || '',
-      target: parsed.example?.target || '',
+      source: parsed.e?.s || '',
+      target: parsed.e?.t || '',
     },
   }
 }
@@ -92,9 +108,7 @@ async function translateSentence(
 ): Promise<SentenceTranslation> {
   const srcName = getLangName(sourceLang)
   const tgtName = getLangName(targetLang)
-  const prompt = `Translate the following ${srcName} sentence into ${tgtName}. Return ONLY the translation, no explanation or additional text.
-
-Sentence: ${text}`
+  const prompt = `Translate to ${tgtName}, output translation only:\n${text}`
 
   const translated = await callLlm(prompt, config)
   return { original: text, translated }
@@ -109,7 +123,7 @@ async function handleTts(
   }
 
   const config = ttsConfig.llm
-  const url = `${config.baseUrl.replace(/\/+$/, '')}/audio/speech`
+  const url = buildApiUrl(config.baseUrl, '/audio/speech')
   const res = await fetch(url, {
     method: 'POST',
     headers: {
@@ -132,6 +146,7 @@ async function handleTts(
 
 chrome.runtime.onMessage.addListener(
   (message: MessageType, _sender, sendResponse) => {
+    console.log('[WordCatch BG] Received message:', message.type)
     const handleMessage = async () => {
       try {
         switch (message.type) {
@@ -161,6 +176,16 @@ chrome.runtime.onMessage.addListener(
           case 'tts': {
             const result = await handleTts(message.text, message.config)
             sendResponse({ type: 'tts', ...result })
+            break
+          }
+
+          case 'testConnection': {
+            try {
+              await callLlm('Hi', message.config, 1)
+              sendResponse({ type: 'testConnectionResult', success: true })
+            } catch (err: any) {
+              sendResponse({ type: 'testConnectionResult', success: false, error: err.message || 'Unknown error' })
+            }
             break
           }
 

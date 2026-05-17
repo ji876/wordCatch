@@ -70,8 +70,8 @@ export async function getWordById(id: string): Promise<WordRecord | null> {
 }
 
 export async function exportAllData(): Promise<string> {
-  const [settings, words] = await Promise.all([getSettings(), getAllWords()])
-  return JSON.stringify({ settings, words }, null, 2)
+  const words = await getAllWords()
+  return JSON.stringify({ words }, null, 2)
 }
 
 export async function importData(jsonStr: string): Promise<boolean> {

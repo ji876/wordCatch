@@ -130,9 +130,29 @@ function injectStyles(): HTMLStyleElement {
       margin-bottom: 6px;
     }
     .wordcatch-loading {
-      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       padding: 16px;
       color: #888;
+      font-size: 13px;
+    }
+    .wordcatch-spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #ddd;
+      border-top-color: #1a73e8;
+      border-radius: 50%;
+      animation: wordcatch-spin 0.6s linear infinite;
+    }
+    .wordcatch-dark .wordcatch-spinner {
+      border-color: #444;
+      border-top-color: #8ab4f8;
+    }
+    @keyframes wordcatch-spin {
+      to { transform: rotate(360deg); }
     }
     .wordcatch-error {
       color: #d93025;
@@ -371,6 +391,53 @@ function escapeHtml(str: string): string {
   return div.innerHTML
 }
 
+function renderLoadingPopup(
+  popup: HTMLDivElement,
+  text: string,
+  theme: string,
+  _settings: UserSettings
+): void {  const themeClass = `wordcatch-${theme}`
+  popup.className = themeClass
+
+  popup.innerHTML = `
+    <div class="wordcatch-header">
+      <span class="wordcatch-word">${escapeHtml(text)}</span>
+    </div>
+    <div class="wordcatch-loading">
+      <span class="wordcatch-spinner"></span>
+      <span>翻译中...</span>
+    </div>
+  `
+}
+
+function renderSidebarLoading(
+  sidebar: HTMLDivElement,
+  text: string,
+  theme: string,
+  _settings: UserSettings
+): void {
+  const themeClass = `wordcatch-${theme}`
+  sidebar.className = themeClass
+
+  sidebar.innerHTML = `
+    <div class="wordcatch-sidebar-header">
+      <span class="wordcatch-sidebar-title">WordCatch</span>
+      <span class="wordcatch-actions">
+        <button class="wordcatch-btn wordcatch-remove-btn" title="Close">✕</button>
+      </span>
+    </div>
+    <div class="wordcatch-word">${escapeHtml(text)}</div>
+    <div class="wordcatch-loading">
+      <span class="wordcatch-spinner"></span>
+      <span>翻译中...</span>
+    </div>
+  `
+
+  sidebar.querySelector('.wordcatch-remove-btn')?.addEventListener('click', () => {
+    closePopup()
+  })
+}
+
 function onDocumentClick(e: MouseEvent): void {
   const target = e.target as HTMLElement
   if (popupEl && !popupEl.contains(target) && target.id !== 'wordcatch-select-icon') {
@@ -383,7 +450,9 @@ export function showPopup(
   isWord: boolean,
   rect: DOMRect,
   settings: UserSettings,
-  wordRecord?: { word: string; sentence: string; url: string; xpath: string; offset: number }
+  wordRecord?: { word: string; sentence: string; url: string; xpath: string; offset: number },
+  loading?: boolean,
+  loadingText?: string
 ): void {
   closePopup()
   injectStyles()
@@ -391,7 +460,11 @@ export function showPopup(
   if (settings.theme === 'sidebar') {
     sidebarEl = document.createElement('div')
     sidebarEl.id = 'wordcatch-sidebar'
-    renderSidebarContent(sidebarEl, result, isWord, 'light', settings, wordRecord)
+    if (loading) {
+      renderSidebarLoading(sidebarEl, loadingText || '', 'light', settings)
+    } else {
+      renderSidebarContent(sidebarEl, result, isWord, 'light', settings, wordRecord)
+    }
     document.body.appendChild(sidebarEl)
     document.body.style.marginRight = `${280}px`
     return
@@ -400,7 +473,9 @@ export function showPopup(
   popupEl = document.createElement('div')
   popupEl.id = 'wordcatch-popup'
 
-  if (isWord) {
+  if (loading) {
+    renderLoadingPopup(popupEl, loadingText || '', settings.theme, settings)
+  } else if (isWord) {
     renderWordPopup(popupEl, result as WordTranslation, settings.theme, settings, wordRecord)
   } else {
     renderSentencePopup(popupEl, result as SentenceTranslation, settings.theme, settings)

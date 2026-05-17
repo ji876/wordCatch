@@ -128,19 +128,27 @@ export function initSelector(
 ): void {
   const shortcutDef = parseShortcut(settings.shortcut)
 
-  function handleTrigger(): void {
+  interface SelectionData {
+    text: string
+    isWord: boolean
+    sentence: string
+    xpath: string
+    offset: number
+    rect: DOMRect
+  }
+
+  function extractSelectionData(): SelectionData | null {
     const selection = window.getSelection()
-    if (!selection || selection.isCollapsed) return
+    if (!selection || selection.isCollapsed) return null
 
     const text = selection.toString().trim()
-    if (!text) return
+    if (!text) return null
 
-    const wordCheck = isWord(text)
     let range: Range
     try {
       range = selection.getRangeAt(0)
     } catch {
-      return
+      return null
     }
 
     const rect = range.getBoundingClientRect()
@@ -148,16 +156,35 @@ export function initSelector(
     const sentence = textNode.nodeType === Node.TEXT_NODE
       ? extractSentence(textNode as Text, text)
       : text
-
     const { xpath, offset } = textNode.nodeType === Node.TEXT_NODE
       ? getXPathAndOffset(textNode, range.startOffset)
       : { xpath: '', offset: 0 }
 
+    return { text, isWord: isWord(text), sentence, xpath, offset, rect }
+  }
+
+  function handleTrigger(): void {
+    const data = extractSelectionData()
+    if (!data) return
     removeIcon()
-    onTranslate(text, wordCheck, sentence, xpath, offset, rect)
+    onTranslate(data.text, data.isWord, data.sentence, data.xpath, data.offset, data.rect)
+  }
+
+  let cachedSelection: SelectionData | null = null
+
+  function cacheAndTrigger(): void {
+    if (cachedSelection) {
+      const data = cachedSelection
+      cachedSelection = null
+      removeIcon()
+      onTranslate(data.text, data.isWord, data.sentence, data.xpath, data.offset, data.rect)
+      return
+    }
+    handleTrigger()
   }
 
   function handleMouseUp(e: MouseEvent): void {
+    if (settings.triggerMode === 'shortcut') return
     if ((e.target as HTMLElement)?.closest?.('#wordcatch-popup, #wordcatch-sidebar, #wordcatch-select-icon')) return
 
     setTimeout(() => {
@@ -178,20 +205,15 @@ export function initSelector(
         return
       }
 
-      let range: Range
-      try {
-        range = selection.getRangeAt(0)
-      } catch {
-        return
-      }
-      const rect = range.getBoundingClientRect()
-
       switch (settings.triggerMode) {
         case 'auto':
           handleTrigger()
           break
         case 'icon':
-          showIcon(rect, handleTrigger)
+          cachedSelection = extractSelectionData()
+          if (cachedSelection) {
+            showIcon(cachedSelection.rect, cacheAndTrigger)
+          }
           break
         case 'shortcut':
           break
